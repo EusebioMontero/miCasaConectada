@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>home-iot · umbral</title>
+<style>
+  :root {
+    --bg: #10141a;
+    --surface: #171d26;
+    --surface-2: #1e2530;
+    --line: #2a3340;
+    --text: #edf1f5;
+    --text-muted: #7c8896;
+    --cold: #5fb8c9;
+    --hot: #ff9f45;
+    --danger: #ff6b6b;
+    --radius: 20px;
+    font-size: 16px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+  }
+
+  .app {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: 1;
+  }
+
+  .eyebrow {
+    font-family: "SFMono-Regular", "IBM Plex Mono", "Courier New", monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    text-align: center;
+    padding-top: 6px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 28px 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+  }
+
+  /* ---------- Auth gate ---------- */
+  #auth-gate {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    padding: 30px 10px;
+    text-align: center;
+  }
+
+  #auth-gate p {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  .btn {
+    appearance: none;
+    border: none;
+    border-radius: 999px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    padding: 13px 22px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    transition: transform 0.12s ease, opacity 0.12s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.5; cursor: default; transform: none; }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--cold), var(--hot));
+    color: #10141a;
+    width: 100%;
+  }
+
+  .btn-google {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--line);
+  }
+
+  .btn-text {
+    background: var(--surface-2);
+    color: var(--text-muted);
+    border: 1px solid var(--line);
+    font-size: 0.78rem;
+    font-weight: 500;
+    padding: 9px 16px 9px 12px;
+    min-height: auto;
+    border-radius: 999px;
+  }
+  .btn-text svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+  .btn-text:hover {
+    color: var(--danger);
+    border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
+    background: color-mix(in srgb, var(--danger) 10%, var(--surface-2));
+  }
+  .btn-text:active { transform: scale(0.96); }
+
+  #control {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    width: 100%;
+  }
+
+  /* ---------- Gauge ---------- */
+  .gauge-wrap {
+    position: relative;
+    width: 220px;
+    height: 220px;
+    align-self: center;
+  }
+
+  .gauge-wrap svg { transform: rotate(-90deg); }
+
+  .gauge-track { fill: none; stroke: var(--surface-2); stroke-width: 14; }
+
+  .gauge-fill {
+    fill: none;
+    stroke: url(#gaugeGradient);
+    stroke-width: 14;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.15s ease;
+  }
+
+  .gauge-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .gauge-value {
+    font-family: "SFMono-Regular", "IBM Plex Mono", "Courier New", monospace;
+    font-size: 2.6rem;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gauge-unit {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+  }
+
+  /* ---------- Controls ---------- */
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .step-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-size: 1.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.12s ease, transform 0.08s ease;
+  }
+  .step-btn:active { transform: scale(0.94); background: var(--line); }
+
+  input[type="range"] {
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--cold), var(--hot));
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--text);
+    border: 3px solid var(--bg);
+    box-shadow: 0 0 0 1px var(--line);
+    cursor: pointer;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--text);
+    border: 3px solid var(--bg);
+    cursor: pointer;
+  }
+
+  .meta-row {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-family: "SFMono-Regular", "IBM Plex Mono", "Courier New", monospace;
+  }
+
+  /* ---------- Footer / status ---------- */
+  .status {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    padding-top: 4px;
+  }
+
+  .status .user-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .status img {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+  }
+
+  /* ---------- Toast ---------- */
+  #toast {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    max-width: 420px;
+    margin: 0 auto;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-size: 0.85rem;
+    text-align: center;
+    transform: translateY(120%);
+    opacity: 0;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+    pointer-events: none;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.error { border-color: var(--danger); color: var(--danger); }
+
+  [hidden] { display: none !important; }
+
+  @media (min-width: 480px) {
+    .card { padding: 34px 30px; }
+    .gauge-wrap { width: 240px; height: 240px; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="app">
+    <div class="eyebrow">home-iot · esp8266_01</div>
+
+    <div class="card">
+
+      <!-- Estado: no autenticado -->
+      <div id="auth-gate">
+        <p>Inicia sesión para leer y actualizar el umbral del sensor.</p>
+        <button class="btn btn-google" id="btn-signin">
+          Iniciar sesión con Google
+        </button>
+      </div>
+
+      <!-- Estado: autenticado -->
+      <div id="control" hidden>
+
+        <div class="gauge-wrap">
+          <svg viewBox="0 0 220 220" width="220" height="220">
+            <defs>
+              <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="var(--cold)" />
+                <stop offset="100%" stop-color="var(--hot)" />
+              </linearGradient>
+            </defs>
+            <circle class="gauge-track" cx="110" cy="110" r="94"></circle>
+            <circle class="gauge-fill" id="gaugeFill" cx="110" cy="110" r="94"
+                    stroke-dasharray="590.6" stroke-dashoffset="590.6"></circle>
+          </svg>
+          <div class="gauge-center">
+            <div class="gauge-value" id="gaugeValue">--</div>
+            <div class="gauge-unit">°C UMBRAL</div>
+          </div>
+        </div>
+
+        <div class="stepper">
+          <div class="step-btn" id="btn-minus">–</div>
+          <input type="range" id="slider" min="0" max="50" step="1" value="25">
+          <div class="step-btn" id="btn-plus">+</div>
+        </div>
+
+        <div class="meta-row">
+          <span>0°C</span>
+          <span>50°C</span>
+        </div>
+
+        <button class="btn btn-primary" id="btn-save">Guardar umbral</button>
+
+        <div class="status">
+          <div class="user-chip">
+            <img id="user-avatar" src="" alt="">
+            <span id="user-email"></span>
+          </div>
+          <span id="last-updated">—</span>
+          <button class="btn-text" id="btn-signout">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            Cerrar sesión
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script type="module">
+    import {
+      initializeApp
+    } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js";
+    import {
+      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js";
+
+    // ---------- CONFIGURACIÓN: rellena con los datos de tu app web registrada en Firebase ----------
+    const firebaseConfig = {
+      apiKey: "AIzaSyAsd9rMW7OoL4KZuhvVoU7MbzaA1rjbZRI",
+      authDomain: "home-iot-0-01.firebaseapp.com",
+      projectId: "home-iot-0-01",
+      storageBucket: "home-iot-0-01.firebasestorage.app",
+      messagingSenderId: "76057257993",
+      appId: "1:76057257993:web:9d11137dc55d1b415df0d8"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    const DOC_REF = doc(db, "iot_bd", "esp8266_01");
+    const MIN = 0, MAX = 50;
+    const CIRC = 2 * Math.PI * 94; // 590.6, radio del círculo del gauge
+
+    // ---------- DOM ----------
+    const authGate   = document.getElementById("auth-gate");
+    const controlEl  = document.getElementById("control");
+    const btnSignin  = document.getElementById("btn-signin");
+    const btnSignout = document.getElementById("btn-signout");
+    const btnSave    = document.getElementById("btn-save");
+    const btnMinus   = document.getElementById("btn-minus");
+    const btnPlus    = document.getElementById("btn-plus");
+    const slider     = document.getElementById("slider");
+    const gaugeFill  = document.getElementById("gaugeFill");
+    const gaugeValue = document.getElementById("gaugeValue");
+    const userAvatar = document.getElementById("user-avatar");
+    const userEmail  = document.getElementById("user-email");
+    const lastUpdated = document.getElementById("last-updated");
+    const toast = document.getElementById("toast");
+
+    let savedValue = null; // último valor confirmado en Firestore
+
+    function paintGauge(value) {
+      const frac = (value - MIN) / (MAX - MIN);
+      gaugeFill.style.strokeDashoffset = CIRC * (1 - frac);
+      gaugeValue.textContent = value;
+    }
+
+    function setValue(value) {
+      value = Math.min(MAX, Math.max(MIN, value));
+      slider.value = value;
+      paintGauge(value);
+      btnSave.disabled = (value === savedValue);
+    }
+
+    function showToast(msg, isError = false) {
+      toast.textContent = msg;
+      toast.classList.toggle("error", isError);
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2600);
+    }
+
+    slider.addEventListener("input", () => setValue(Number(slider.value)));
+    btnMinus.addEventListener("click", () => setValue(Number(slider.value) - 1));
+    btnPlus.addEventListener("click", () => setValue(Number(slider.value) + 1));
+
+    btnSignin.addEventListener("click", async () => {
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        showToast("No se pudo iniciar sesión: " + err.message, true);
+      }
+    });
+
+    btnSignout.addEventListener("click", () => signOut(auth));
+
+    btnSave.addEventListener("click", async () => {
+      const value = Number(slider.value);
+      btnSave.disabled = true;
+      btnSave.textContent = "Guardando…";
+      try {
+        await setDoc(DOC_REF, {
+          threshold: value,
+          updatedAt: serverTimestamp(),
+          updatedBy: auth.currentUser?.email || "desconocido"
+        }, { merge: true });
+        savedValue = value;
+        lastUpdated.textContent = "Guardado ahora · el ESP lo leerá en ≤30s";
+        showToast("Umbral actualizado a " + value + "°C");
+      } catch (err) {
+        showToast("Error al guardar: " + err.message, true);
+      } finally {
+        btnSave.textContent = "Guardar umbral";
+        btnSave.disabled = (value === savedValue);
+      }
+    });
+
+    async function loadCurrentValue() {
+      try {
+        const snap = await getDoc(DOC_REF);
+        if (snap.exists()) {
+          const data = snap.data();
+          savedValue = typeof data.threshold === "number" ? data.threshold : Number(data.threshold);
+          setValue(savedValue);
+          if (data.updatedAt) {
+            const d = data.updatedAt.toDate();
+            lastUpdated.textContent = "Última actualización: " + d.toLocaleString();
+          } else {
+            lastUpdated.textContent = "Sin registro de última actualización";
+          }
+        } else {
+          savedValue = 25;
+          setValue(25);
+          lastUpdated.textContent = "Documento no encontrado, se creará al guardar";
+        }
+      } catch (err) {
+        showToast("No se pudo leer el valor actual: " + err.message, true);
+      }
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        authGate.hidden = true;
+        controlEl.hidden = false;
+        userAvatar.src = user.photoURL || "";
+        userEmail.textContent = user.email || "";
+        loadCurrentValue();
+      } else {
+        authGate.hidden = false;
+        controlEl.hidden = true;
+      }
+    });
+  </script>
+
+</body>
+</html>
